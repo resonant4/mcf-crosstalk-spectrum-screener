@@ -12,17 +12,17 @@ This release is a research-grade proof of concept with documented assumptions an
 
 ## Problem
 
-Given an MCF geometry parameter vector \(\theta\), with:
+Given an MCF geometry parameter vector $\theta$, with:
 
-- core locations \(x_i(\theta) \in \mathbb{R}^2\)
-- mode radii \(w_i(\theta)\)
-- wavelength \(\lambda\)
-- bend state \(b\)
-- tolerance ranges \(\Delta\theta\)
+- core locations $x_i(\theta) \in \mathbb{R}^2$
+- mode radii $w_i(\theta)$
+- wavelength $\lambda$
+- bend state $b$
+- tolerance ranges $\Delta\theta$
 
 we want a fast screening functional that predicts a ranked crosstalk spectrum without solving a full-wave model for every candidate.
 
-The target object is a coupling operator \(C(\theta) \in \mathbb{R}^{N \times N}\), where \(N\) is the number of cores. For layouts with rotational or lattice-like symmetry, the coupling pattern is naturally indexed by orbit separation. That makes a circulant or block-circulant approximation possible.
+The target object is a coupling operator $C(\theta) \in \mathbb{R}^{N \times N}$, where $N$ is the number of cores. For layouts with rotational or lattice-like symmetry, the coupling pattern is naturally indexed by orbit separation. That makes a circulant or block-circulant approximation possible.
 
 The engineering question is simple:
 
@@ -36,8 +36,8 @@ The method in this repository follows a structured approximation route:
 
 1. Identify a geometry family with explicit discrete orbit structure, especially symmetric ring layouts.
 2. Build a physically motivated coupling kernel from inter-core distance, mode radii, wavelength, and bend state.
-3. Sample that kernel by orbit separation to form the first row of a circulant surrogate \(\widetilde C\).
-4. Diagonalize \(\widetilde C\) with the FFT, which yields the approximate crosstalk spectrum in \(O(N \log N)\).
+3. Sample that kernel by orbit separation to form the first row of a circulant surrogate $\widetilde C$.
+4. Diagonalize $\widetilde C$ with the FFT, which yields the approximate crosstalk spectrum in $O(N \log N)$.
 5. Use the spectrum to define a worst-case screening score.
 6. For near-symmetric layouts, project the dense coupling matrix onto the nearest circulant matrix and treat the remainder as a perturbation.
 7. Use the perturbation norm as an honesty mechanism: if the near-symmetric remainder is too large, the design should be escalated rather than trusted.
@@ -48,27 +48,27 @@ This is exact for the symmetric ring case implemented here. For near-symmetric c
 
 ### Geometry and kernel
 
-For cores \(i \neq j\), define pairwise distance:
+For cores $i \neq j$, define pairwise distance:
 
-\[
- d_{ij}(\theta) = \|x_i(\theta) - x_j(\theta)\|.
-\]
+$$
+d_{ij}(\theta) = \|x_i(\theta) - x_j(\theta)\|.
+$$
 
-The surrogate pair coupling is sampled from a kernel \(\kappa\):
+The surrogate pair coupling is sampled from a kernel $\kappa$:
 
-\[
+$$
 K_{ij}(\theta) = \kappa\big(d_{ij}(\theta), w_i(\theta), w_j(\theta), \lambda, b\big), \qquad K_{ii}=0.
-\]
+$$
 
 In the released implementation, the proof-of-concept kernel is a Gaussian-like overlap decay with wavelength and bend softening:
 
-\[
+$$
 \kappa(d,w_i,w_j,\lambda,b)
 =
 \exp\!\left(-\left(\frac{d}{\tfrac12(w_i+w_j)}\right)^2\right)
 \exp(-0.15|b|)
 \frac{1}{1+0.2\lambda}.
-\]
+$$
 
 This kernel is a screening surrogate, not a full-wave constitutive law.
 
@@ -76,9 +76,9 @@ This kernel is a screening surrogate, not a full-wave constitutive law.
 
 For a symmetric ring ordering, coupling depends only on orbit separation. The surrogate becomes:
 
-\[
+$$
 \widetilde C(\theta) = \operatorname{circ}(c_0,c_1,\dots,c_{N-1}).
-\]
+$$
 
 For the exact symmetric ring family in this repository, the first row is built directly from the distance between core 0 and each orbit-separated core.
 
@@ -86,12 +86,12 @@ For the exact symmetric ring family in this repository, the first row is built d
 
 A circulant matrix is diagonalized by the discrete Fourier transform. Its eigenvalues are:
 
-\[
+$$
 \lambda_m\big(\widetilde C(\theta)\big)
 =
 \sum_{r=0}^{N-1} c_r e^{-2\pi i mr/N},
 \qquad m=0,\dots,N-1.
-\]
+$$
 
 The repository uses the FFT to compute this spectrum efficiently.
 
@@ -99,9 +99,9 @@ The repository uses the FFT to compute this spectrum efficiently.
 
 Define the spectral risk score:
 
-\[
+$$
 \rho(\theta)=\max_m \left|\lambda_m\big(\widetilde C(\theta)\big)\right|.
-\]
+$$
 
 This score is used as a worst-case crosstalk risk indicator for the symmetric or near-symmetric families considered here.
 
@@ -109,15 +109,15 @@ This score is used as a worst-case crosstalk risk indicator for the symmetric or
 
 For a near-circulant layout, write:
 
-\[
+$$
 \widehat C(\theta)=\widetilde C(\theta)+E(\theta).
-\]
+$$
 
 The released benchmark computes the operator-norm perturbation:
 
-\[
+$$
 \|E(\theta)\|_2.
-\]
+$$
 
 In the experiments included here, the perturbation bound is used conservatively to check that spectral-radius error remains within the measured remainder norm.
 
@@ -125,10 +125,10 @@ In the experiments included here, the perturbation bound is used conservatively 
 
 A tolerance-aware worst-case score can be written as:
 
-\[
+$$
 \mathcal R(\theta,\Delta\theta)=
 \max_{\theta'\in[\theta-\Delta\theta,\,\theta+\Delta\theta]} \rho(\theta').
-\]
+$$
 
 The current code demonstrates perturbation-based honesty on near-symmetric geometry families. It does not yet expose a general interval or sensitivity engine as a public API.
 
